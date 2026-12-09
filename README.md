@@ -110,7 +110,12 @@ It aims to connect readers, reporters, and local communities through a unified d
 ```text
 NewsWave/
 │
+├── docker-compose.yml
+├── .dockerignore
+├── .env.example
+│
 ├── frontend/
+│   ├── Dockerfile
 │   ├── public/
 │   └── src/
 │       ├── assets/
@@ -125,6 +130,7 @@ NewsWave/
 │       └── utils/
 │
 ├── backend/
+│   ├── Dockerfile
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
@@ -139,6 +145,7 @@ NewsWave/
 │   └── uploads/
 │
 ├── ai/
+│   ├── Dockerfile
 │   ├── data/
 │   │   ├── raw/
 │   │   ├── processed/
@@ -165,7 +172,6 @@ NewsWave/
 │       └── gantt/
 │
 ├── README.md
-├── .env.example
 └── .gitignore
 ```
 
@@ -175,19 +181,15 @@ NewsWave consists of three major development components:
 
 1. **Frontend:** Provides the user interface and communicates with the backend through REST APIs.
 2. **Backend:** Handles application logic, API requests, authentication, news management, and database operations.
-3. **AI/OCR:** Handles custom OCR processing and AI-based news features using Python-based machine learning components.
+3. **AI/OCR:** Runs as a separate Python service with PyTorch and OpenCV dependencies for future OCR and AI features.
 
-PostgreSQL is used as the main database, with Prisma ORM for database management.
+PostgreSQL is used as the main database, with Prisma ORM for database management. Docker Compose provides the internal service network and a named volume for persistent PostgreSQL data.
 
 ## 6. Installation and Setup
 
 ### Prerequisites
 
-Install the following software before running the project:
-
-- Node.js and npm
-- Python
-- PostgreSQL
+- Docker Engine with the Docker Compose v2 plugin (Docker Desktop on Windows or macOS)
 - Git
 - Visual Studio Code (recommended)
 
@@ -198,54 +200,40 @@ git clone <repository-url>
 cd NewsWave
 ```
 
-### Frontend Setup
+### Configure the environment
 
 ```bash
-cd frontend
-npm install
-npm run dev
+cp .env.example .env
 ```
 
-### Backend Setup
+In PowerShell, use `Copy-Item .env.example .env` instead. The example values are for local development only. If you change the PostgreSQL credentials, update `DATABASE_URL` to match.
+
+### Start the complete project
 
 ```bash
-cd backend
-npm install
+docker compose up --build
 ```
 
-Configure the environment variables and PostgreSQL database before starting the backend.
+The first build downloads the service images and dependencies, including PyTorch, and may take some time. When the services are ready, open:
 
-```bash
-npx prisma generate
-npx prisma migrate dev
-npm run dev
-```
+- Frontend: <http://localhost:5173>
+- Backend health check: <http://localhost:3000/health>
+- AI/OCR health check: <http://localhost:8000/health>
 
-### AI/OCR Setup
+The PostgreSQL service is reachable by other Compose services as `postgres:5432`; it is not published to the host. The backend and AI/OCR service also communicate over the Compose network.
 
-```bash
-cd ai
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-Note: AI/OCR setup and model execution instructions will be updated as development progresses.
+Stop the services with `Ctrl+C`, or run `docker compose down` in another terminal. PostgreSQL data is kept in a named Docker volume when containers are stopped or removed. Do not use `docker compose down -v` if you want to retain that data.
 
 ## 7. Environment Configuration
 
-Create a `.env` file based on `.env.example`.
+Docker Compose reads `.env` from the repository root. `.env.example` documents the local-development settings:
 
-Configure the required environment variables, including:
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`: initial PostgreSQL container settings.
+- `DATABASE_URL`: backend connection string; use the Compose hostname `postgres`, not `localhost`.
+- `FRONTEND_PORT`, `BACKEND_PORT`, and `AI_PORT`: host ports for the web, backend, and AI/OCR services.
+- `VITE_API_URL`: browser-facing backend URL.
 
-- Database connection URL.
-- Backend port.
-- Frontend API URL.
-- Authentication secrets.
-- AI/OCR service configuration.
-- Payment gateway configuration.
-
-Never commit real secrets or credentials to the repository.
+This setup provides only the service bootstraps and health checks; it does not add news features or OCR inference. The database schema is intentionally empty at this stage. Building the backend image generates the Prisma client; starting the services does not run migrations or create application tables. Never commit real secrets or credentials to the repository.
 
 ## 8. Future Development
 
