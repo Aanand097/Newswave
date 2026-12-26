@@ -6,3 +6,201 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum UserRole {
+  USER
+  REPORTER
+  NEWS_PAGE
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Language {
+  EN
+  NE
+  BILINGUAL
+}
+
+enum LocationLevel {
+  PROVINCE
+  DISTRICT
+  MUNICIPALITY
+  LOCAL_AREA
+}
+
+enum ReportStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(USER)
+  avatarUrl    String?
+  bio          String?
+  isVerified   Boolean  @default(false)
+  verifiedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  articles         NewsArticle[]
+  bookmarks        Bookmark[]
+  likes            Like[]
+  comments         Comment[]
+  communityReports CommunityReport[]
+
+  @@index([role])
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  nameNe      String?
+  slug        String   @unique
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  articles NewsArticle[]
+}
+
+model Location {
+  id           String        @id @default(uuid())
+  name         String
+  nameNe       String?
+  slug         String        @unique
+  level        LocationLevel
+  province     String
+  district     String?
+  municipality String?
+  localArea    String?
+  latitude     Float?
+  longitude    Float?
+  parentId     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  parent           Location?         @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children         Location[]        @relation("LocationHierarchy")
+  articles         NewsArticle[]
+  communityReports CommunityReport[]
+
+  @@index([level])
+  @@index([province, district, municipality])
+}
+
+model NewsArticle {
+  id           String        @id @default(uuid())
+  headline     String
+  slug         String        @unique
+  summary      String
+  content      String
+  imageUrl     String?
+  language     Language      @default(EN)
+  status       ArticleStatus @default(DRAFT)
+  publishedAt  DateTime?
+  isFeatured   Boolean       @default(false)
+  isSponsored  Boolean       @default(false)
+  isSuspicious Boolean       @default(false)
+  aiSummary    String?
+  viewCount    Int           @default(0)
+  authorId     String
+  categoryId   String
+  locationId   String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  category  Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location  Location?  @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  bookmarks Bookmark[]
+  likes     Like[]
+  comments  Comment[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([isFeatured])
+  @@index([viewCount])
+}
+
+model Bookmark {
+  id        String   @id @default(uuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([userId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([articleId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  articleId String
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  parent  Comment?    @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]   @relation("CommentReplies")
+
+  @@index([articleId, createdAt])
+}
+
+model CommunityReport {
+  id          String        @id @default(uuid())
+  title       String
+  description String
+  imageUrl    String?
+  severity    AlertSeverity @default(LOW)
+  status      ReportStatus  @default(PENDING)
+  isEmergency Boolean       @default(false)
+  reporterId  String
+  locationId  String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  reporter User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([locationId])
+}
