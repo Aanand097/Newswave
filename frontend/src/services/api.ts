@@ -1,3 +1,4 @@
+import type { AuthUser, UserActivity } from "../types/auth";
 import type {
   ApiResponse,
   CategoryItem,
@@ -11,7 +12,6 @@ import type {
 function resolveApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL?.trim();
   if (configured) {
-    // If configured for localhost but accessed via LAN IP (e.g. 192.168.0.3), match the browser host
     if (
       typeof window !== "undefined" &&
       window.location.hostname &&
@@ -33,12 +33,18 @@ function resolveApiBaseUrl(): string {
 
 const API_BASE_URL = resolveApiBaseUrl();
 
-async function fetchApi<T>(path: string, signal?: AbortSignal): Promise<ApiResponse<T>> {
+async function requestApi<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<ApiResponse<T>> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    credentials: "include",
     headers: {
       Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers ?? {}),
     },
-    signal,
   });
 
   const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null;
@@ -62,6 +68,8 @@ function toQueryString(params: Record<string, string | number | undefined>): str
   return qs ? `?${qs}` : "";
 }
 
+// --- News & Discovery APIs ---
+
 export async function getNewsFeed(
   params: {
     page?: number;
@@ -74,7 +82,7 @@ export async function getNewsFeed(
   signal?: AbortSignal,
 ): Promise<{ items: NewsArticle[]; pagination: PaginationMeta }> {
   const qs = toQueryString(params);
-  const res = await fetchApi<NewsArticle[]>(`/api/news${qs}`, signal);
+  const res = await requestApi<NewsArticle[]>(`/api/news${qs}`, { signal });
   return {
     items: res.data,
     pagination: res.pagination ?? {
@@ -89,12 +97,12 @@ export async function getNewsFeed(
 }
 
 export async function getFeaturedNews(limit = 4, signal?: AbortSignal): Promise<NewsArticle[]> {
-  const res = await fetchApi<NewsArticle[]>(`/api/news/featured?limit=${limit}`, signal);
+  const res = await requestApi<NewsArticle[]>(`/api/news/featured?limit=${limit}`, { signal });
   return res.data;
 }
 
 export async function getTrendingNews(limit = 5, signal?: AbortSignal): Promise<NewsArticle[]> {
-  const res = await fetchApi<NewsArticle[]>(`/api/news/trending?limit=${limit}`, signal);
+  const res = await requestApi<NewsArticle[]>(`/api/news/trending?limit=${limit}`, { signal });
   return res.data;
 }
 
@@ -103,7 +111,7 @@ export async function searchNews(
   signal?: AbortSignal,
 ): Promise<{ items: NewsArticle[]; pagination: PaginationMeta }> {
   const qs = toQueryString(params as Record<string, string | number | undefined>);
-  const res = await fetchApi<NewsArticle[]>(`/api/news/search${qs}`, signal);
+  const res = await requestApi<NewsArticle[]>(`/api/news/search${qs}`, { signal });
   return {
     items: res.data,
     pagination: res.pagination ?? {
@@ -118,12 +126,12 @@ export async function searchNews(
 }
 
 export async function getNewsById(id: string, signal?: AbortSignal): Promise<NewsArticle> {
-  const res = await fetchApi<NewsArticle>(`/api/news/${encodeURIComponent(id)}`, signal);
+  const res = await requestApi<NewsArticle>(`/api/news/${encodeURIComponent(id)}`, { signal });
   return res.data;
 }
 
 export async function getCategories(signal?: AbortSignal): Promise<CategoryItem[]> {
-  const res = await fetchApi<CategoryItem[]>("/api/categories", signal);
+  const res = await requestApi<CategoryItem[]>("/api/categories", { signal });
   return res.data;
 }
 
@@ -132,11 +140,80 @@ export async function getLocations(
   signal?: AbortSignal,
 ): Promise<LocationItem[]> {
   const qs = toQueryString(params);
-  const res = await fetchApi<LocationItem[]>(`/api/locations${qs}`, signal);
+  const res = await requestApi<LocationItem[]>(`/api/locations${qs}`, { signal });
   return res.data;
 }
 
 export async function getCommunityPulse(limit = 6, signal?: AbortSignal): Promise<CommunityReport[]> {
-  const res = await fetchApi<CommunityReport[]>(`/api/community-pulse?limit=${limit}`, signal);
+  const res = await requestApi<CommunityReport[]>(`/api/community-pulse?limit=${limit}`, { signal });
+  return res.data;
+}
+
+// --- Authentication & Profile APIs ---
+
+export async function registerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+  locationId?: string;
+  acceptTerms: true;
+}): Promise<AuthUser> {
+  const res = await requestApi<AuthUser>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+export async function loginAccount(input: {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}): Promise<AuthUser> {
+  const res = await requestApi<AuthUser>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+export async function logoutAccount(): Promise<void> {
+  await requestApi<{ message: string }>("/api/auth/logout", {
+    method: "POST",
+  });
+}
+
+export async function getMe(): Promise<AuthUser> {
+  const res = await requestApi<AuthUser>("/api/auth/me");
+  return res.data;
+}
+
+export async function getUserActivity(): Promise<UserActivity> {
+  const res = await requestApi<UserActivity>("/api/users/activity");
+  return res.data;
+}
+
+export async function updateUserProfile(input: {
+  name: string;
+  bio?: string | null;
+  locationId?: string | null;
+  avatarUrl?: string | null;
+  coverImageUrl?: string | null;
+}): Promise<AuthUser> {
+  const res = await requestApi<AuthUser>("/api/users/profile", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+export async function changeUserPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  const res = await requestApi<{ message: string }>("/api/users/change-password", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
   return res.data;
 }

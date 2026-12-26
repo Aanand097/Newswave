@@ -1,13 +1,16 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
 import { prisma } from "./config/prisma";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import authRoutes from "./routes/auth.routes";
 import categoryRoutes from "./routes/category.routes";
 import communityPulseRoutes from "./routes/communityPulse.routes";
 import locationRoutes from "./routes/location.routes";
 import newsRoutes from "./routes/news.routes";
+import userRoutes from "./routes/user.routes";
 
 const app = express();
 
@@ -40,6 +43,7 @@ app.use(
 );
 
 app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 app.use(requestLogger);
 
 app.get("/health", async (_req, res, next) => {
@@ -51,6 +55,8 @@ app.get("/health", async (_req, res, next) => {
   }
 });
 
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/news", newsRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/locations", locationRoutes);

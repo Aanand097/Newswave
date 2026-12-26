@@ -101,21 +101,13 @@ export function LeftSidebar({
             onSelectSection("home");
             onCloseMobile();
           }}
-          className="flex items-center gap-2.5"
+          className="flex items-center"
         >
           <img
             src="/newswave-logo.png"
-            alt="NewsWave Logo"
-            className="h-10 w-auto object-contain"
+            alt="NewsWave"
+            className="h-11 w-auto object-contain"
           />
-          <div>
-            <p className="text-lg font-extrabold tracking-tight text-wave-navy leading-none">
-              News<span className="text-wave-blue">Wave</span>
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium text-wave-muted">
-              AI &amp; Local Editorial
-            </p>
-          </div>
         </a>
         <button
           type="button"

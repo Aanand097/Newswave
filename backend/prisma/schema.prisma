@@ -47,19 +47,22 @@ enum AlertSeverity {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  username     String   @unique
-  email        String   @unique
-  passwordHash String
-  role         UserRole @default(USER)
-  avatarUrl    String?
-  bio          String?
-  isVerified   Boolean  @default(false)
-  verifiedAt   DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String    @id @default(uuid())
+  name          String
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String
+  role          UserRole  @default(USER)
+  avatarUrl     String?
+  coverImageUrl String?
+  bio           String?
+  locationId    String?
+  isVerified    Boolean   @default(false)
+  verifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
+  location         Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
   articles         NewsArticle[]
   bookmarks        Bookmark[]
   likes            Like[]
@@ -67,6 +70,7 @@ model User {
   communityReports CommunityReport[]
 
   @@index([role])
+  @@index([locationId])
 }
 
 model Category {
@@ -100,6 +104,7 @@ model Location {
 
   parent           Location?         @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children         Location[]        @relation("LocationHierarchy")
+  users            User[]
   articles         NewsArticle[]
   communityReports CommunityReport[]
 

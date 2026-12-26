@@ -1,5 +1,17 @@
-import { Bell, MapPin, Menu, Search, X } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  MapPin,
+  Menu,
+  Search,
+  Settings,
+  User as UserIcon,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
 interface TopHeaderProps {
   searchQuery: string;
@@ -22,7 +34,10 @@ export function TopHeader({
   onOpenMobileNav,
   onNotice,
 }: TopHeaderProps) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [draftQuery, setDraftQuery] = useState(searchQuery);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -32,6 +47,12 @@ export function TopHeader({
   const handleClear = () => {
     setDraftQuery("");
     onClearSearch();
+  };
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+    navigate("/");
   };
 
   return (
@@ -47,22 +68,19 @@ export function TopHeader({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <a href="#top" className="flex items-center gap-2">
+          <a href="#top" className="flex items-center">
             <img
               src="/newswave-logo.png"
               alt="NewsWave"
-              className="h-8 w-auto object-contain"
+              className="h-9 w-auto object-contain"
             />
-            <span className="text-base font-bold tracking-tight text-wave-navy">
-              News<span className="text-wave-blue">Wave</span>
-            </span>
           </a>
         </div>
 
         {/* Center: Global Search */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-1 items-center gap-2 max-w-xl"
+          className="flex max-w-xl flex-1 items-center gap-2"
           role="search"
         >
           <div className="relative flex-1">
@@ -95,9 +113,9 @@ export function TopHeader({
           </button>
         </form>
 
-        {/* Right: Location Quick Pick, Notifications, Auth */}
+        {/* Right: Location Quick Pick, Notifications, Auth / Profile */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-wave-bg px-2.5 py-1.5">
+          <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-wave-bg px-2.5 py-1.5 md:flex">
             <MapPin className="h-4 w-4 shrink-0 text-wave-blue" />
             <select
               aria-label="Quick location selector"
@@ -128,32 +146,77 @@ export function TopHeader({
             <Bell className="h-4 w-4" />
           </button>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                onNotice(
-                  "Login",
-                  "User authentication (Login & Create Account) is scheduled for the next backend auth phase.",
-                )
-              }
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-wave-navy transition hover:bg-slate-50"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onNotice(
-                  "Create Account",
-                  "Account registration and role verification will be available once authentication is wired.",
-                )
-              }
-              className="h-9 rounded-xl bg-wave-navy px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800"
-            >
-              Create Account
-            </button>
-          </div>
+          {user ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-wave-navy transition hover:bg-slate-50"
+              >
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-wave-navy text-[10px] font-bold text-white">
+                    {user.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <span className="hidden max-w-[110px] truncate sm:inline">{user.name}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-wave-muted" />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-xs font-bold text-wave-navy">{user.name}</p>
+                    <p className="truncate text-[11px] text-wave-muted">{user.email}</p>
+                  </div>
+                  <Link
+                    to="/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-wave-text hover:bg-wave-softBlue"
+                  >
+                    <UserIcon className="h-3.5 w-3.5 text-wave-blue" />
+                    View Profile
+                  </Link>
+                  <Link
+                    to="/profile?tab=settings"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-wave-text hover:bg-wave-softBlue"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-wave-muted" />
+                    Account Settings
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/login"
+                className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-wave-navy transition hover:bg-slate-50"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="hidden h-9 items-center rounded-xl bg-wave-navy px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:inline-flex"
+              >
+                Create Account
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </header>
