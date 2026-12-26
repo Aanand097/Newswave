@@ -131,11 +131,17 @@ export async function registerUser(input: RegisterInput) {
   const frontendBase = (env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
   const verifyUrl = `${frontendBase}/verify-email?token=${rawToken}`;
 
-  await sendVerificationEmail({
-    to: user.email,
-    recipientName: user.name,
-    verifyUrl,
-  });
+  try {
+    await sendVerificationEmail({
+      to: user.email,
+      recipientName: user.name,
+      verifyUrl,
+    });
+  } catch (err) {
+    // Roll back newly created user if verification email delivery fails
+    await prisma.user.delete({ where: { id: user.id } }).catch(() => {});
+    throw err;
+  }
 
   return { user, requiresVerification: true };
 }

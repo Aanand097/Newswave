@@ -30,6 +30,7 @@ const envSchema = z.object({
     .optional()
     .transform((v) => (v ? v.replace(/\s+/g, "") : undefined)),
   EMAIL_FROM: z.string().trim().optional(),
+  EMAIL_REPLY_TO: z.string().trim().optional(),
   SMTP_FROM: z.string().default("NewsWave <no-reply@newswave.local>"),
 });
 

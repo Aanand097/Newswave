@@ -182,10 +182,33 @@ export function RegisterPage() {
             {error && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 animate-fade-in"
+                className="mb-5 space-y-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 animate-fade-in"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                {error.toLowerCase().includes("already exists") && email.trim() && (
+                  <div className="pl-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setVerifyModalEmail(email.trim());
+                        void resendVerificationEmail(email.trim())
+                          .then((res) => setResendMessage(res.message))
+                          .catch((err) =>
+                            setResendMessage(
+                              (err as Error).message || "Unable to resend verification email.",
+                            ),
+                          );
+                      }}
+                      className="font-semibold text-wave-blue underline hover:text-blue-700"
+                    >
+                      Already registered but unverified? Resend verification email
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
