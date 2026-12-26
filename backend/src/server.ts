@@ -2,7 +2,7 @@ import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
 import { prisma } from "./config/prisma";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import categoryRoutes from "./routes/category.routes";
 import communityPulseRoutes from "./routes/communityPulse.routes";
@@ -11,9 +11,13 @@ import newsRoutes from "./routes/news.routes";
 
 const app = express();
 
+const devOrigins =
+  env.NODE_ENV !== "production"
+    ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://192.168.0.3:5173"]
+    : [];
+
 const allowedOrigins = new Set<string>([
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
+  ...devOrigins,
   ...(env.FRONTEND_URL ? [env.FRONTEND_URL] : []),
   ...(env.CORS_ORIGINS
     ? env.CORS_ORIGINS.split(",")
@@ -29,7 +33,7 @@ app.use(
         callback(null, true);
         return;
       }
-      callback(new Error("CORS origin not allowed"));
+      callback(new AppError("CORS origin not allowed", 403, "CORS_NOT_ALLOWED"));
     },
     credentials: true,
   }),
