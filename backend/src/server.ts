@@ -1,3 +1,4 @@
+import path from "path";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -5,12 +6,14 @@ import { env } from "./config/env";
 import { prisma } from "./config/prisma";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import adminRoutes from "./routes/admin.routes";
 import authRoutes from "./routes/auth.routes";
 import categoryRoutes from "./routes/category.routes";
 import communityPulseRoutes from "./routes/communityPulse.routes";
 import locationRoutes from "./routes/location.routes";
 import newsRoutes from "./routes/news.routes";
 import userRoutes from "./routes/user.routes";
+import verificationRoutes from "./routes/verification.routes";
 
 const app = express();
 
@@ -55,8 +58,12 @@ app.get("/health", async (_req, res, next) => {
   }
 });
 
+app.use("/uploads", express.static(path.resolve(__dirname, "../uploads")));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/verifications", verificationRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/news", newsRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/locations", locationRoutes);

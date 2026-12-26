@@ -46,6 +46,17 @@ enum AlertSeverity {
   CRITICAL
 }
 
+enum VerificationType {
+  REPORTER
+  NEWS_PAGE
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id            String    @id @default(uuid())
   name          String
@@ -57,17 +68,21 @@ model User {
   coverImageUrl String?
   bio           String?
   locationId    String?
+  tokenVersion  Int       @default(0)
   isVerified    Boolean   @default(false)
   verifiedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  location         Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  location         Location?                 @relation(fields: [locationId], references: [id], onDelete: SetNull)
   articles         NewsArticle[]
   bookmarks        Bookmark[]
   likes            Like[]
   comments         Comment[]
   communityReports CommunityReport[]
+  applications     VerificationApplication[] @relation("ApplicantApplications")
+  reviewedApps     VerificationApplication[] @relation("ReviewedApplications")
+  resetTokens      PasswordResetToken[]
 
   @@index([role])
   @@index([locationId])
@@ -208,4 +223,46 @@ model CommunityReport {
 
   @@index([status, createdAt])
   @@index([locationId])
+}
+
+model VerificationApplication {
+  id               String             @id @default(uuid())
+  userId           String
+  type             VerificationType
+  status           VerificationStatus @default(PENDING)
+  fullName         String?
+  experience       String?
+  organization     String?
+  reason           String?
+  pageName         String?
+  pageDescription  String?
+  officialUrl      String?
+  contactInfo      String
+  documentUrl      String?
+  documentName     String?
+  documentMimeType String?
+  rejectionReason  String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  user       User  @relation("ApplicantApplications", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ReviewedApplications", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, type, status])
+  @@index([status, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }

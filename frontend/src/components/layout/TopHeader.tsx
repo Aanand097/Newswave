@@ -6,6 +6,7 @@ import {
   Menu,
   Search,
   Settings,
+  ShieldCheck,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -190,6 +191,16 @@ export function TopHeader({
                     <Settings className="h-3.5 w-3.5 text-wave-muted" />
                     Account Settings
                   </Link>
+                  {user.role === "ADMIN" && (
+                    <Link
+                      to="/admin/verifications"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-wave-blue hover:bg-wave-softBlue"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Admin Verifications
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={handleLogout}

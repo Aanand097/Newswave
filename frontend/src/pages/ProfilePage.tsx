@@ -15,10 +15,12 @@ import {
   MessageSquare,
   Newspaper,
   Settings,
+  ShieldCheck,
   User as UserIcon,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { VerificationSection } from "../components/profile/VerificationSection";
 import { useAuth } from "../contexts/AuthContext";
 import {
   changeUserPassword,
@@ -32,6 +34,7 @@ import { formatLocationLabel, formatPublishDate } from "../utils/formatters";
 
 type ProfileTab =
   | "overview"
+  | "verification"
   | "activity"
   | "news"
   | "saved"
@@ -40,6 +43,7 @@ type ProfileTab =
 
 const TABS: { id: ProfileTab; label: string; icon: typeof UserIcon }[] = [
   { id: "overview", label: "Overview", icon: UserIcon },
+  { id: "verification", label: "Verification", icon: ShieldCheck },
   { id: "activity", label: "My Activity", icon: Activity },
   { id: "news", label: "My News", icon: Newspaper },
   { id: "saved", label: "Saved News", icon: Bookmark },
@@ -343,8 +347,14 @@ export function ProfilePage() {
                   </div>
                 </dl>
               </div>
+
+              <div className="md:col-span-4">
+                <VerificationSection user={user} />
+              </div>
             </div>
           )}
+
+          {activeTab === "verification" && <VerificationSection user={user} />}
 
           {activeTab === "activity" && (
             <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-soft">

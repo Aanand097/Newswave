@@ -1,13 +1,16 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { UserRole } from "@prisma/client";
 import { env } from "../config/env";
 import { prisma } from "../config/prisma";
 import { AppError } from "../middleware/errorHandler";
+import { sendPasswordResetEmail } from "./email.service";
 import type {
   ChangePasswordInput,
   LoginInput,
   RegisterInput,
+  ResetPasswordInput,
   UpdateProfileInput,
 } from "../validators/auth.validator";
 
@@ -67,9 +70,9 @@ async function generateUniqueUsername(name: string, email: string): Promise<stri
   return candidate;
 }
 
-export function signAuthToken(userId: string, rememberMe = false): string {
+export function signAuthToken(userId: string, tokenVersion = 0, rememberMe = false): string {
   const expiresIn = rememberMe ? "30d" : "1d";
-  return jwt.sign({ sub: userId }, env.JWT_SECRET, { expiresIn });
+  return jwt.sign({ sub: userId, tokenVersion }, env.JWT_SECRET, { expiresIn });
 }
 
 export async function registerUser(input: RegisterInput) {
@@ -107,7 +110,7 @@ export async function registerUser(input: RegisterInput) {
     select: safeUserSelect,
   });
 
-  const token = signAuthToken(user.id, false);
+  const token = signAuthToken(user.id, 0, false);
   return { user, token };
 }
 
@@ -117,6 +120,7 @@ export async function loginUser(input: LoginInput) {
     select: {
       ...safeUserSelect,
       passwordHash: true,
+      tokenVersion: true,
     },
   });
 
@@ -129,8 +133,8 @@ export async function loginUser(input: LoginInput) {
     throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
   }
 
-  const { passwordHash: _removed, ...safeUser } = userRecord;
-  const token = signAuthToken(safeUser.id, input.rememberMe);
+  const { passwordHash: _removed, tokenVersion, ...safeUser } = userRecord;
+  const token = signAuthToken(safeUser.id, tokenVersion, input.rememberMe);
   return { user: safeUser, token, rememberMe: input.rememberMe };
 }
 
@@ -235,4 +239,80 @@ export async function getUserActivity(userId: string) {
   ]);
 
   return { articles, bookmarks, comments, likes };
+}
+
+function hashResetToken(rawToken: string): string {
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, name: true, email: true },
+  });
+
+  if (!user) {
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashResetToken(rawToken);
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+  await prisma.$transaction([
+    prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      },
+    }),
+  ]);
+
+  const frontendBase = (env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+  const resetUrl = `${frontendBase}/reset-password?token=${rawToken}`;
+
+  await sendPasswordResetEmail({
+    to: user.email,
+    recipientName: user.name,
+    resetUrl,
+  });
+}
+
+export async function resetPasswordWithToken(input: ResetPasswordInput): Promise<void> {
+  const tokenHash = hashResetToken(input.token);
+
+  const resetRecord = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+    select: { id: true, userId: true, expiresAt: true, usedAt: true },
+  });
+
+  if (!resetRecord || resetRecord.usedAt !== null || resetRecord.expiresAt <= new Date()) {
+    throw new AppError(
+      "This password reset link is invalid or has expired.",
+      400,
+      "INVALID_OR_EXPIRED_TOKEN",
+    );
+  }
+
+  const newHash = await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS);
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: resetRecord.userId },
+      data: {
+        passwordHash: newHash,
+        tokenVersion: { increment: 1 },
+      },
+    }),
+    prisma.passwordResetToken.updateMany({
+      where: { userId: resetRecord.userId, usedAt: null },
+      data: { usedAt: now },
+    }),
+  ]);
 }

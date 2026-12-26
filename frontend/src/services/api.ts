@@ -1,4 +1,9 @@
-import type { AuthUser, UserActivity } from "../types/auth";
+import type {
+  AuthUser,
+  UserActivity,
+  VerificationApplication,
+  VerificationStatus,
+} from "../types/auth";
 import type {
   ApiResponse,
   CategoryItem,
@@ -33,16 +38,23 @@ function resolveApiBaseUrl(): string {
 
 const API_BASE_URL = resolveApiBaseUrl();
 
+export function resolveAssetUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 async function requestApi<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<ApiResponse<T>> {
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     credentials: "include",
     headers: {
       Accept: "application/json",
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !isFormData ? { "Content-Type": "application/json" } : {}),
       ...(options.headers ?? {}),
     },
   });
@@ -215,5 +227,81 @@ export async function changeUserPassword(input: {
     method: "PUT",
     body: JSON.stringify(input),
   });
+  return res.data;
+}
+
+export async function forgotPassword(email: string): Promise<{ message: string }> {
+  const res = await requestApi<{ message: string }>("/api/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+  return res.data;
+}
+
+export async function resetPassword(input: {
+  token: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  const res = await requestApi<{ message: string }>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+// --- Verification & Admin APIs ---
+
+export async function getMyApplications(): Promise<VerificationApplication[]> {
+  const res = await requestApi<VerificationApplication[]>("/api/verifications/my");
+  return res.data;
+}
+
+export async function submitReporterApplication(
+  formData: FormData,
+): Promise<VerificationApplication> {
+  const res = await requestApi<VerificationApplication>("/api/verifications/reporter", {
+    method: "POST",
+    body: formData,
+  });
+  return res.data;
+}
+
+export async function submitNewsPageApplication(
+  formData: FormData,
+): Promise<VerificationApplication> {
+  const res = await requestApi<VerificationApplication>("/api/verifications/news-page", {
+    method: "POST",
+    body: formData,
+  });
+  return res.data;
+}
+
+export async function getAdminApplications(
+  status?: VerificationStatus,
+): Promise<VerificationApplication[]> {
+  const qs = status ? `?status=${status}` : "";
+  const res = await requestApi<VerificationApplication[]>(`/api/admin/verifications${qs}`);
+  return res.data;
+}
+
+export async function approveAdminApplication(id: string): Promise<VerificationApplication> {
+  const res = await requestApi<VerificationApplication>(
+    `/api/admin/verifications/${encodeURIComponent(id)}/approve`,
+    { method: "POST" },
+  );
+  return res.data;
+}
+
+export async function rejectAdminApplication(
+  id: string,
+  rejectionReason: string,
+): Promise<VerificationApplication> {
+  const res = await requestApi<VerificationApplication>(
+    `/api/admin/verifications/${encodeURIComponent(id)}/reject`,
+    {
+      method: "POST",
+      body: JSON.stringify({ rejectionReason }),
+    },
+  );
   return res.data;
 }

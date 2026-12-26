@@ -1,10 +1,12 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import {
+  forgotPasswordHandler,
   loginHandler,
   logoutHandler,
   meHandler,
   registerHandler,
+  resetPasswordHandler,
 } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 
@@ -27,6 +29,8 @@ const authLimiter = rateLimit({
 router.post("/register", authLimiter, registerHandler);
 router.post("/login", authLimiter, loginHandler);
 router.post("/logout", logoutHandler);
+router.post("/forgot-password", authLimiter, forgotPasswordHandler);
+router.post("/reset-password", authLimiter, resetPasswordHandler);
 router.get("/me", requireAuth, meHandler);
 
 export default router;

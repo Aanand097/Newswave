@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { Prisma } from "@prisma/client";
+import multer from "multer";
 import { ZodError } from "zod";
 
 export class AppError extends Error {
@@ -28,6 +29,20 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
         code: err.code,
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: "UPLOAD_ERROR",
+        message:
+          err.code === "LIMIT_FILE_SIZE"
+            ? "Uploaded document exceeds the 5MB size limit"
+            : err.message,
       },
     });
     return;

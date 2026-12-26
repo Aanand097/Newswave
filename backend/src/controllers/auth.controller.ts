@@ -1,9 +1,20 @@
 import type { CookieOptions, Request, Response } from "express";
 import { env } from "../config/env";
 import { AUTH_COOKIE_NAME } from "../middleware/auth.middleware";
-import { getCurrentUser, loginUser, registerUser } from "../services/auth.service";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+  resetPasswordWithToken,
+} from "../services/auth.service";
 import { asyncHandler } from "../utils/asyncHandler";
-import { loginSchema, registerSchema } from "../validators/auth.validator";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from "../validators/auth.validator";
 
 function buildAuthCookieOptions(rememberMe = false): CookieOptions {
   const oneDayMs = 24 * 60 * 60 * 1000;
@@ -56,5 +67,32 @@ export const meHandler = asyncHandler(async (req: Request, res: Response) => {
   res.json({
     success: true,
     data: user,
+  });
+});
+
+export const forgotPasswordHandler = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = forgotPasswordSchema.parse(req.body);
+  await requestPasswordReset(email);
+  res.json({
+    success: true,
+    data: {
+      message:
+        "If an account with that email address exists, a password reset link has been sent.",
+    },
+  });
+});
+
+export const resetPasswordHandler = asyncHandler(async (req: Request, res: Response) => {
+  const input = resetPasswordSchema.parse(req.body);
+  await resetPasswordWithToken(input);
+  res.clearCookie(AUTH_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.NODE_ENV === "production",
+    path: "/",
+  });
+  res.json({
+    success: true,
+    data: { message: "Your password has been reset successfully." },
   });
 });

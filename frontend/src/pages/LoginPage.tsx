@@ -27,7 +27,6 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [forgotNotice, setForgotNotice] = useState(false);
 
   if (!authLoading && user) {
     return <Navigate to={redirectTo} replace />;
@@ -167,13 +166,6 @@ export function LoginPage() {
               </div>
             )}
 
-            {forgotNotice && (
-              <div className="mb-5 rounded-xl border border-indigo-100 bg-wave-lavender/70 px-3.5 py-2.5 text-xs leading-relaxed text-wave-navy animate-fade-in">
-                Email password reset requires an external SMTP provider configuration (not yet
-                configured in this environment).
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <label
@@ -204,13 +196,12 @@ export function LoginPage() {
                   >
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setForgotNotice((prev) => !prev)}
-                    className="text-xs font-semibold text-wave-blue transition hover:text-blue-700"
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-wave-blue transition hover:text-blue-700 hover:underline"
                   >
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
                 <div className="group relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />

@@ -42,9 +42,50 @@ export interface UserActivity {
     createdAt: string;
     article: { id: string; headline: string; slug: string };
   }>;
-  likes: Array<{
+    likes: Array<{
     id: string;
     createdAt: string;
     article: { id: string; headline: string; slug: string };
   }>;
+}
+
+export type VerificationType = "REPORTER" | "NEWS_PAGE";
+export type VerificationStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface VerificationApplication {
+  id: string;
+  userId: string;
+  type: VerificationType;
+  status: VerificationStatus;
+  fullName: string | null;
+  experience: string | null;
+  organization: string | null;
+  reason: string | null;
+  pageName: string | null;
+  pageDescription: string | null;
+  officialUrl: string | null;
+  contactInfo: string;
+  documentUrl: string | null;
+  documentName: string | null;
+  documentMimeType: string | null;
+  rejectionReason: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  reviewedBy?: {
+    id: string;
+    name: string;
+    username: string;
+  } | null;
+  user?: {
+    id: string;
+    name: string;
+    username: string;
+    email: string;
+    role: UserRole;
+    isVerified: boolean;
+    createdAt: string;
+    location: { id: string; name: string; province: string } | null;
+  };
 }
