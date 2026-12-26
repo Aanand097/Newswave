@@ -14,6 +14,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { resendVerificationEmail } from "../services/api";
 
 export function LoginPage() {
   const { user, loading: authLoading, login } = useAuth();
@@ -27,6 +28,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
 
   if (!authLoading && user) {
     return <Navigate to={redirectTo} replace />;
@@ -46,13 +49,30 @@ export function LoginPage() {
     }
 
     setSubmitting(true);
+    setNeedsVerification(false);
+    setResendInfo(null);
     try {
       await login({ email: email.trim(), password, rememberMe });
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError((err as Error).message || "Unable to sign in. Please try again.");
+      const msg = (err as Error).message || "Unable to sign in. Please try again.";
+      setError(msg);
+      if (msg.toLowerCase().includes("verify your email")) {
+        setNeedsVerification(true);
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email.trim()) return;
+    setResendInfo(null);
+    try {
+      const res = await resendVerificationEmail(email.trim());
+      setResendInfo(res.message);
+    } catch (err) {
+      setResendInfo((err as Error).message || "Unable to resend verification email.");
     }
   };
 
@@ -159,10 +179,24 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 animate-fade-in"
+                className="mb-5 space-y-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 animate-fade-in"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                {needsVerification && (
+                  <div className="pl-6">
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      className="font-semibold text-wave-blue underline hover:text-blue-700"
+                    >
+                      Resend verification email
+                    </button>
+                    {resendInfo && <p className="mt-1 text-wave-navy">{resendInfo}</p>}
+                  </div>
+                )}
               </div>
             )}
 

@@ -6,14 +6,18 @@ import {
   loginUser,
   registerUser,
   requestPasswordReset,
+  resendVerificationEmail,
   resetPasswordWithToken,
+  verifyEmailToken,
 } from "../services/auth.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import {
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resendVerificationSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from "../validators/auth.validator";
 
 function buildAuthCookieOptions(rememberMe = false): CookieOptions {
@@ -29,12 +33,35 @@ function buildAuthCookieOptions(rememberMe = false): CookieOptions {
 
 export const registerHandler = asyncHandler(async (req: Request, res: Response) => {
   const input = registerSchema.parse(req.body);
-  const { user, token } = await registerUser(input);
+  const { user, requiresVerification } = await registerUser(input);
 
-  res.cookie(AUTH_COOKIE_NAME, token, buildAuthCookieOptions(false));
   res.status(201).json({
     success: true,
-    data: user,
+    data: {
+      user,
+      requiresVerification,
+      message: "We've sent a verification link to your email address.",
+    },
+  });
+});
+
+export const verifyEmailHandler = asyncHandler(async (req: Request, res: Response) => {
+  const { token } = verifyEmailSchema.parse(req.body);
+  await verifyEmailToken(token);
+  res.json({
+    success: true,
+    data: { message: "Email Verified Successfully" },
+  });
+});
+
+export const resendVerificationHandler = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = resendVerificationSchema.parse(req.body);
+  await resendVerificationEmail(email);
+  res.json({
+    success: true,
+    data: {
+      message: "If an unverified account exists for this email, a verification link has been sent.",
+    },
   });
 });
 

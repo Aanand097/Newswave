@@ -24,7 +24,7 @@ interface AuthContextValue {
     password: string;
     locationId?: string;
     acceptTerms: true;
-  }) => Promise<AuthUser>;
+  }) => Promise<{ user: AuthUser; requiresVerification: boolean; message: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: AuthUser | null) => void;
@@ -68,9 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       locationId?: string;
       acceptTerms: true;
     }) => {
-      const created = await registerAccount(input);
-      setUser(created);
-      return created;
+      return registerAccount(input);
     },
     [],
   );

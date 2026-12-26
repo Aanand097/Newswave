@@ -6,7 +6,9 @@ import {
   logoutHandler,
   meHandler,
   registerHandler,
+  resendVerificationHandler,
   resetPasswordHandler,
+  verifyEmailHandler,
 } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 
@@ -27,6 +29,8 @@ const authLimiter = rateLimit({
 });
 
 router.post("/register", authLimiter, registerHandler);
+router.post("/verify-email", authLimiter, verifyEmailHandler);
+router.post("/resend-verification", authLimiter, resendVerificationHandler);
 router.post("/login", authLimiter, loginHandler);
 router.post("/logout", logoutHandler);
 router.post("/forgot-password", authLimiter, forgotPasswordHandler);

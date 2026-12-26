@@ -169,10 +169,30 @@ export async function registerAccount(input: {
   password: string;
   locationId?: string;
   acceptTerms: true;
-}): Promise<AuthUser> {
-  const res = await requestApi<AuthUser>("/api/auth/register", {
+}): Promise<{ user: AuthUser; requiresVerification: boolean; message: string }> {
+  const res = await requestApi<{
+    user: AuthUser;
+    requiresVerification: boolean;
+    message: string;
+  }>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+export async function verifyEmail(token: string): Promise<{ message: string }> {
+  const res = await requestApi<{ message: string }>("/api/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return res.data;
+}
+
+export async function resendVerificationEmail(email: string): Promise<{ message: string }> {
+  const res = await requestApi<{ message: string }>("/api/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
   });
   return res.data;
 }

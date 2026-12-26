@@ -67,9 +67,11 @@ model User {
   avatarUrl     String?
   coverImageUrl String?
   bio           String?
-  locationId    String?
-  tokenVersion  Int       @default(0)
-  isVerified    Boolean   @default(false)
+  locationId      String?
+  tokenVersion    Int       @default(0)
+  emailVerified   Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  isVerified      Boolean   @default(false)
   verifiedAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -80,9 +82,10 @@ model User {
   likes            Like[]
   comments         Comment[]
   communityReports CommunityReport[]
-  applications     VerificationApplication[] @relation("ApplicantApplications")
-  reviewedApps     VerificationApplication[] @relation("ReviewedApplications")
-  resetTokens      PasswordResetToken[]
+  applications       VerificationApplication[] @relation("ApplicantApplications")
+  reviewedApps       VerificationApplication[] @relation("ReviewedApplications")
+  resetTokens        PasswordResetToken[]
+  verificationTokens EmailVerificationToken[]
 
   @@index([role])
   @@index([locationId])
@@ -255,6 +258,19 @@ model VerificationApplication {
 }
 
 model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model EmailVerificationToken {
   id        String    @id @default(uuid())
   userId    String
   tokenHash String    @unique

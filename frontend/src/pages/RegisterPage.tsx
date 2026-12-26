@@ -8,15 +8,17 @@ import {
   Loader2,
   Lock,
   Mail,
+  MailCheck,
   MapPin,
   Newspaper,
   Sparkles,
   User,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { CenteredModal } from "../components/common/CenteredModal";
 import { useAuth } from "../contexts/AuthContext";
-import { getLocations } from "../services/api";
+import { getLocations, resendVerificationEmail } from "../services/api";
 import type { LocationItem } from "../types/news";
 
 function evaluatePasswordStrength(password: string): {
@@ -39,7 +41,6 @@ function evaluatePasswordStrength(password: string): {
 
 export function RegisterPage() {
   const { user, loading: authLoading, register } = useAuth();
-  const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,6 +52,11 @@ export function RegisterPage() {
   const [locations, setLocations] = useState<LocationItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Centered verification popup state
+  const [verifyModalEmail, setVerifyModalEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,11 +107,26 @@ export function RegisterPage() {
         locationId: locationId || undefined,
         acceptTerms: true,
       });
-      navigate("/profile", { replace: true });
+      setResendMessage(null);
+      setVerifyModalEmail(email.trim());
     } catch (err) {
       setError((err as Error).message || "Unable to create account.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!verifyModalEmail) return;
+    setResending(true);
+    setResendMessage(null);
+    try {
+      const res = await resendVerificationEmail(verifyModalEmail);
+      setResendMessage(res.message);
+    } catch (err) {
+      setResendMessage((err as Error).message || "Failed to resend verification email.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -395,6 +416,55 @@ export function RegisterPage() {
       <footer className="relative z-10 text-center text-[11px] text-wave-muted">
         © {new Date().getFullYear()} NewsWave Editorial Platform
       </footer>
+
+      {/* Centered Verify Your Email Modal Popup */}
+      <CenteredModal
+        open={Boolean(verifyModalEmail)}
+        onClose={() => setVerifyModalEmail(null)}
+      >
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-wave-softBlue to-wave-lavender text-wave-blue shadow-sm">
+            <MailCheck className="h-7 w-7" />
+          </div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-wave-navy">
+            Verify Your Email
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-wave-muted">
+            We&apos;ve sent a verification link to your email address.
+          </p>
+          <p className="mt-2 inline-block rounded-lg bg-wave-bg px-3 py-1.5 text-xs font-bold text-wave-navy">
+            {verifyModalEmail}
+          </p>
+
+          {resendMessage && (
+            <p className="mt-3 rounded-lg bg-wave-softBlue px-3 py-2 text-xs font-medium text-wave-navy">
+              {resendMessage}
+            </p>
+          )}
+
+          <div className="mt-5 space-y-2.5">
+            <button
+              type="button"
+              disabled={resending}
+              onClick={handleResendVerification}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-wave-navy to-wave-blue text-xs font-semibold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
+            >
+              {resending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Resend Verification Email
+            </button>
+            <Link
+              to="/login"
+              className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-slate-200 text-xs font-semibold text-wave-navy transition hover:bg-slate-50"
+            >
+              Go to Login
+            </Link>
+          </div>
+
+          <p className="mt-4 text-[11px] text-wave-muted">
+            Can&apos;t find the email? Check your Spam or Junk folder.
+          </p>
+        </div>
+      </CenteredModal>
     </div>
   );
 }

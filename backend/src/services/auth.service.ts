@@ -5,7 +5,11 @@ import { UserRole } from "@prisma/client";
 import { env } from "../config/env";
 import { prisma } from "../config/prisma";
 import { AppError } from "../middleware/errorHandler";
-import { sendPasswordResetEmail } from "./email.service";
+import {
+  assertEmailConfigured,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "./email.service";
 import type {
   ChangePasswordInput,
   LoginInput,
@@ -26,6 +30,8 @@ export const safeUserSelect = {
   coverImageUrl: true,
   bio: true,
   locationId: true,
+  emailVerified: true,
+  emailVerifiedAt: true,
   isVerified: true,
   verifiedAt: true,
   createdAt: true,
@@ -76,6 +82,8 @@ export function signAuthToken(userId: string, tokenVersion = 0, rememberMe = fal
 }
 
 export async function registerUser(input: RegisterInput) {
+  assertEmailConfigured();
+
   const existing = await prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true },
@@ -97,6 +105,9 @@ export async function registerUser(input: RegisterInput) {
 
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   const username = await generateUniqueUsername(input.name, input.email);
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
   const user = await prisma.user.create({
     data: {
@@ -105,13 +116,28 @@ export async function registerUser(input: RegisterInput) {
       email: input.email,
       passwordHash,
       role: UserRole.USER, // Enforce default USER role on public registration
+      emailVerified: false,
       locationId: input.locationId ?? null,
+      verificationTokens: {
+        create: {
+          tokenHash,
+          expiresAt,
+        },
+      },
     },
     select: safeUserSelect,
   });
 
-  const token = signAuthToken(user.id, 0, false);
-  return { user, token };
+  const frontendBase = (env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+  const verifyUrl = `${frontendBase}/verify-email?token=${rawToken}`;
+
+  await sendVerificationEmail({
+    to: user.email,
+    recipientName: user.name,
+    verifyUrl,
+  });
+
+  return { user, requiresVerification: true };
 }
 
 export async function loginUser(input: LoginInput) {
@@ -131,6 +157,14 @@ export async function loginUser(input: LoginInput) {
   const isMatch = await bcrypt.compare(input.password, userRecord.passwordHash);
   if (!isMatch) {
     throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
+  }
+
+  if (!userRecord.emailVerified) {
+    throw new AppError(
+      "Please verify your email address before signing in.",
+      403,
+      "EMAIL_NOT_VERIFIED",
+    );
   }
 
   const { passwordHash: _removed, tokenVersion, ...safeUser } = userRecord;
@@ -241,11 +275,84 @@ export async function getUserActivity(userId: string) {
   return { articles, bookmarks, comments, likes };
 }
 
-function hashResetToken(rawToken: string): string {
+function hashToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
 }
 
+export async function verifyEmailToken(rawToken: string): Promise<void> {
+  const tokenHash = hashToken(rawToken);
+  const record = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash },
+    select: { id: true, userId: true, expiresAt: true, usedAt: true },
+  });
+
+  if (!record || record.usedAt !== null || record.expiresAt <= new Date()) {
+    throw new AppError(
+      "This verification link is invalid or has expired.",
+      400,
+      "INVALID_OR_EXPIRED_VERIFICATION_TOKEN",
+    );
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: {
+        emailVerified: true,
+        emailVerifiedAt: now,
+      },
+    }),
+    prisma.emailVerificationToken.updateMany({
+      where: { userId: record.userId, usedAt: null },
+      data: { usedAt: now },
+    }),
+  ]);
+}
+
+export async function resendVerificationEmail(email: string): Promise<void> {
+  assertEmailConfigured();
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, name: true, email: true, emailVerified: true },
+  });
+
+  if (!user || user.emailVerified) {
+    return;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+  await prisma.$transaction([
+    prisma.emailVerificationToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.emailVerificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      },
+    }),
+  ]);
+
+  const frontendBase = (env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+  const verifyUrl = `${frontendBase}/verify-email?token=${rawToken}`;
+
+  await sendVerificationEmail({
+    to: user.email,
+    recipientName: user.name,
+    verifyUrl,
+  });
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
+  assertEmailConfigured();
+
   const user = await prisma.user.findUnique({
     where: { email },
     select: { id: true, name: true, email: true },
@@ -256,7 +363,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   }
 
   const rawToken = crypto.randomBytes(32).toString("hex");
-  const tokenHash = hashResetToken(rawToken);
+  const tokenHash = hashToken(rawToken);
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
   await prisma.$transaction([
@@ -284,7 +391,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 export async function resetPasswordWithToken(input: ResetPasswordInput): Promise<void> {
-  const tokenHash = hashResetToken(input.token);
+  const tokenHash = hashToken(input.token);
 
   const resetRecord = await prisma.passwordResetToken.findUnique({
     where: { tokenHash },
