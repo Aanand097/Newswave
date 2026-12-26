@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -9,6 +10,7 @@ import {
   Mail,
   MapPin,
   Newspaper,
+  Sparkles,
   User,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -108,83 +110,58 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-wave-bg lg:grid lg:grid-cols-12">
-      {/* Left Registration Editorial Showcase */}
-      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-slate-200/80 bg-gradient-to-br from-wave-lavender via-white to-wave-softBlue p-10 lg:col-span-5 lg:flex xl:p-14">
-        <div>
-          <Link to="/" className="inline-flex items-center">
-            <img src="/newswave-logo.png" alt="NewsWave" className="h-12 w-auto object-contain" />
-          </Link>
-        </div>
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-tl from-[#EEF2FF] via-[#F8FAFC] to-[#F3F0FF] px-4 py-6 sm:px-8">
+      {/* Animated ambient fade orbs */}
+      <div className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-indigo-200/45 blur-3xl animate-float-slow" />
+      <div className="pointer-events-none absolute -bottom-32 -left-24 h-[420px] w-[420px] rounded-full bg-blue-200/45 blur-3xl animate-float-reverse" />
 
-        <div className="my-auto space-y-6">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1 text-xs font-bold text-wave-blue shadow-sm">
-            <Newspaper className="h-3.5 w-3.5 text-wave-orange" />
-            Join NewsWave
-          </span>
+      {/* Top minimal bar */}
+      <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between animate-fade-in">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-wave-navy shadow-sm ring-1 ring-slate-200/70 transition duration-200 hover:-translate-x-0.5 hover:bg-white"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Newsroom
+        </Link>
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-wave-blue transition hover:translate-x-0.5 hover:underline"
+        >
+          Already a member? Sign In
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </header>
 
-          <h1 className="text-3xl font-extrabold leading-[1.2] tracking-tight text-wave-navy xl:text-4xl">
-            Read local stories, save briefings, and follow your region.
-          </h1>
+      {/* Main Centered Editorial Stage */}
+      <main className="relative z-10 mx-auto my-8 grid w-full max-w-5xl grid-cols-1 items-center gap-12 lg:grid-cols-12">
+        {/* Left: Clean Floating Registration Card */}
+        <section className="mx-auto w-full max-w-lg lg:col-span-7 animate-fade-in">
+          <div className="rounded-2xl border border-white/90 bg-white/95 p-7 shadow-[0_24px_60px_-15px_rgba(20,43,77,0.12)] transition duration-300 hover:shadow-[0_28px_70px_-15px_rgba(20,43,77,0.16)] sm:p-9">
+            {/* Only the given logo */}
+            <div className="mb-5 flex justify-center">
+              <Link to="/" className="transition duration-200 hover:scale-[1.02]">
+                <img
+                  src="/newswave-logo.png"
+                  alt="NewsWave"
+                  className="h-12 w-auto object-contain"
+                />
+              </Link>
+            </div>
 
-          <p className="text-sm leading-relaxed text-wave-muted">
-            Create your reader account in seconds. Select your Nepal province or municipality
-            to personalize local civic alerts and neighborhood reporting.
-          </p>
-
-          <ul className="space-y-3 rounded-xl border border-indigo-100 bg-white/90 p-5 shadow-soft">
-            {[
-              "Personalized local feed by Province, District & Municipality",
-              "Save articles and track your reading & comment activity",
-              "Bilingual Nepali & English editorial experience",
-            ].map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-xs font-medium text-wave-navy">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-wave-blue" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="text-xs text-wave-muted">
-          Standard accounts are created with the Reader (<code className="font-semibold">USER</code>) role.
-        </p>
-      </section>
-
-      {/* Right Registration Form */}
-      <section className="flex min-h-screen flex-col justify-center px-4 py-10 sm:px-8 lg:col-span-7 lg:px-14">
-        <div className="mx-auto w-full max-w-lg">
-          <div className="mb-6 flex items-center justify-between">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-wave-muted transition hover:text-wave-navy"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Newsroom
-            </Link>
-
-            <Link to="/" className="flex items-center lg:hidden">
-              <img src="/newswave-logo.png" alt="NewsWave" className="h-9 w-auto object-contain" />
-            </Link>
-          </div>
-
-          <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-8">
-            <div className="mb-6">
-              <span className="inline-block rounded-md bg-wave-lavender px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-wave-navy">
-                Create Account
-              </span>
-              <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-wave-navy">
-                Start your NewsWave profile
+            <div className="mb-6 text-center">
+              <h2 className="text-2xl font-extrabold tracking-tight text-wave-navy">
+                Create your account
               </h2>
-              <p className="mt-1 text-sm text-wave-muted">
-                Stay informed with verified local and national stories.
+              <p className="mt-1 text-xs text-wave-muted">
+                Join NewsWave for location-aware reporting and AI-assisted clarity
               </p>
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 animate-fade-in"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -200,16 +177,16 @@ export function RegisterPage() {
                   >
                     Full Name
                   </label>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted" />
+                  <div className="group relative">
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />
                     <input
                       id="reg-name"
                       type="text"
                       autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Sita Adhikari"
-                      className="h-11 w-full rounded-lg border border-slate-200 bg-wave-bg pl-9 pr-3 text-sm text-wave-text placeholder:text-wave-muted focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-wave-blue/15"
+                      placeholder="Alex Sharma"
+                      className="h-11 w-full rounded-xl border border-slate-200/90 bg-wave-bg/70 pl-10 pr-3 text-sm text-wave-text placeholder:text-wave-muted transition-all duration-200 focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-wave-blue/10"
                     />
                   </div>
                 </div>
@@ -221,8 +198,8 @@ export function RegisterPage() {
                   >
                     Email Address
                   </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted" />
+                  <div className="group relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />
                     <input
                       id="reg-email"
                       type="email"
@@ -230,7 +207,7 @@ export function RegisterPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="h-11 w-full rounded-lg border border-slate-200 bg-wave-bg pl-9 pr-3 text-sm text-wave-text placeholder:text-wave-muted focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-wave-blue/15"
+                      className="h-11 w-full rounded-xl border border-slate-200/90 bg-wave-bg/70 pl-10 pr-3 text-sm text-wave-text placeholder:text-wave-muted transition-all duration-200 focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-wave-blue/10"
                     />
                   </div>
                 </div>
@@ -243,15 +220,15 @@ export function RegisterPage() {
                 >
                   Location <span className="font-normal text-wave-muted">(Optional)</span>
                 </label>
-                <div className="relative">
-                  <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted" />
+                <div className="group relative">
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />
                   <select
                     id="reg-location"
                     value={locationId}
                     onChange={(e) => setLocationId(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-200 bg-wave-bg pl-9 pr-3 text-sm text-wave-text focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-wave-blue/15"
+                    className="h-11 w-full rounded-xl border border-slate-200/90 bg-wave-bg/70 pl-10 pr-3 text-sm text-wave-text transition-all duration-200 focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-wave-blue/10"
                   >
-                    <option value="">Select your region in Nepal</option>
+                    <option value="">Select your region</option>
                     {locations.map((loc) => (
                       <option key={loc.id} value={loc.id}>
                         {loc.name} ({loc.province})
@@ -269,8 +246,8 @@ export function RegisterPage() {
                   >
                     Password
                   </label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted" />
+                  <div className="group relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />
                     <input
                       id="reg-password"
                       type={showPassword ? "text" : "password"}
@@ -278,26 +255,25 @@ export function RegisterPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Min. 8 characters"
-                      className="h-11 w-full rounded-lg border border-slate-200 bg-wave-bg pl-9 pr-10 text-sm text-wave-text placeholder:text-wave-muted focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-wave-blue/15"
+                      className="h-11 w-full rounded-xl border border-slate-200/90 bg-wave-bg/70 pl-10 pr-10 text-sm text-wave-text placeholder:text-wave-muted transition-all duration-200 focus:border-wave-blue focus:bg-white focus:outline-none focus:ring-4 focus:ring-wave-blue/10"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-wave-muted hover:text-wave-navy"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-wave-muted transition hover:text-wave-navy"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
 
-                  {/* Password Strength Indicator */}
                   {password && (
-                    <div className="mt-2">
+                    <div className="mt-2 animate-fade-in">
                       <div className="flex gap-1">
                         {[1, 2, 3, 4].map((step) => (
                           <span
                             key={step}
-                            className={`h-1.5 flex-1 rounded-full transition ${
+                            className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
                               strength.score >= step ? strength.barColor : "bg-slate-200"
                             }`}
                           />
@@ -317,8 +293,8 @@ export function RegisterPage() {
                   >
                     Confirm Password
                   </label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted" />
+                  <div className="group relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wave-muted transition-colors duration-200 group-focus-within:text-wave-blue" />
                     <input
                       id="reg-confirm"
                       type={showPassword ? "text" : "password"}
@@ -326,10 +302,10 @@ export function RegisterPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className={`h-11 w-full rounded-lg border bg-wave-bg pl-9 pr-3 text-sm text-wave-text placeholder:text-wave-muted focus:bg-white focus:outline-none focus:ring-2 ${
+                      className={`h-11 w-full rounded-xl border bg-wave-bg/70 pl-10 pr-3 text-sm text-wave-text placeholder:text-wave-muted transition-all duration-200 focus:bg-white focus:outline-none focus:ring-4 ${
                         passwordsMismatch
                           ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
-                          : "border-slate-200 focus:border-wave-blue focus:ring-wave-blue/15"
+                          : "border-slate-200/90 focus:border-wave-blue focus:ring-wave-blue/10"
                       }`}
                     />
                   </div>
@@ -358,10 +334,13 @@ export function RegisterPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-wave-blue text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-wave-blue/30 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-wave-blue to-indigo-600 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:brightness-110 focus:outline-none focus:ring-4 focus:ring-wave-blue/20 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {submitting ? "Creating account..." : "Create NewsWave Account"}
+                <span>{submitting ? "Creating account..." : "Create Account"}</span>
+                {!submitting && (
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                )}
               </button>
             </form>
 
@@ -372,8 +351,50 @@ export function RegisterPage() {
               </Link>
             </p>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* Right: Animated Soft-Fading Editorial Highlights */}
+        <section className="hidden space-y-6 lg:col-span-5 lg:block">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-wave-navy shadow-sm ring-1 ring-indigo-100 animate-fade-in">
+            <Newspaper className="h-3.5 w-3.5 text-wave-orange" />
+            Community Newsroom
+          </div>
+
+          <h1 className="text-3xl font-extrabold leading-[1.2] tracking-tight text-wave-navy xl:text-4xl animate-fade-in-delay-1">
+            Stay close to what matters
+            <span className="block bg-gradient-to-r from-wave-navy to-wave-blue bg-clip-text text-transparent">
+              in your neighborhood.
+            </span>
+          </h1>
+
+          <div className="space-y-3 animate-fade-in-delay-2">
+            {[
+              "Filter news by Province, District, and Municipality",
+              "Save briefings and track your reading activity",
+              "Access AI-assisted explanations and verified civic alerts",
+            ].map((item) => (
+              <div
+                key={item}
+                className="flex items-start gap-3 rounded-xl bg-white/80 p-3.5 shadow-sm ring-1 ring-white transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-wave-blue" />
+                <p className="text-xs font-medium leading-relaxed text-wave-navy">{item}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="animate-float-slow inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-white/90 px-4 py-2.5 shadow-md">
+            <Sparkles className="h-4 w-4 text-wave-blue" />
+            <span className="text-xs font-semibold text-wave-navy">
+              Personalized local alerts &amp; AI briefings
+            </span>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative z-10 text-center text-[11px] text-wave-muted">
+        © {new Date().getFullYear()} NewsWave Editorial Platform
+      </footer>
     </div>
   );
 }
